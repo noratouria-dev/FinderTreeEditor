@@ -16,6 +16,7 @@ import { QuestionNode } from "../nodes/QuestionNode";
 import { AnswerNode } from "../nodes/AnswerNode";
 import { PropertiesModal } from '../PropertiesModal/PropertiesModal';
 import { ImportExportBar } from '../Toolbar/ImportExportBar';
+import { autoLayout } from '../../utils/autoLayoutDagre';
 
 
 const initialNodes: CustomNode[] = [
@@ -52,9 +53,18 @@ export default function TreeEditor() {
     const edgesRef = useRef<CustomEdge[]>(initialEdges);
 
     // Callbacks
+
     useEffect(() => {
         nodesRef.current = nodes;
     }, [nodes]);
+        useEffect(() => {
+    edgesRef.current = edges;
+    }, [edges]);
+
+    const onAutoLayout = useCallback(() => {
+        setNodes((prevNodes) => autoLayout(prevNodes, edges));
+    }, [edges, setNodes]);
+
 
     const onOpenProperties = useCallback((id: string) => {
         const node = nodesRef.current.find((n) => n.id === id);
@@ -262,13 +272,7 @@ export default function TreeEditor() {
         });
     }, [onChangeLabel, onAddChild, onOpenProperties, onChangeProperties]);
 
-    useEffect(() => {
-        nodesRef.current = nodes;
-    }, [nodes]);
 
-    useEffect(() => {
-    edgesRef.current = edges;
-    }, [edges]);
 
     return (
         <>
@@ -284,6 +288,9 @@ export default function TreeEditor() {
                     onImportClick={handleImportClick}
                     onExportClick={handleExportClick}
                 />
+               <div className="toolbar">
+                    <button onClick={onAutoLayout}>Auto-Layout</button>
+             </div>
             <ReactFlow
                 nodes={nodes}
                 edges={edges}

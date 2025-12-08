@@ -1,10 +1,11 @@
-import { useMemo, useCallback, useEffect, useState, useRef } from 'react';
+import { useMemo, useCallback, useEffect, useState, useRef, } from 'react';
 import {
     ReactFlow,
     Background,
     Controls,
     useNodesState,
     useEdgesState,
+    useReactFlow,
     BackgroundVariant,
     MiniMap,
 } from '@xyflow/react';
@@ -48,6 +49,12 @@ export default function TreeEditor() {
     const [propertiesDraft, setPropertiesDraft] = useState<Record<string, string>>({});
     const [propertiesNodeLabel, setPropertiesNodeLabel] = useState<string | undefined>(undefined);
     const nodesRef = useRef<CustomNode[]>(initialNodes);
+    const edgesRef = useRef<CustomEdge[]>(initialEdges);
+    // ------------------------------------------------------------
+// 1. Hilfsfunktionen (lokal im TreeEditor, später auslagerbar)
+// ------------------------------------------------------------
+
+
 
     // Callbacks
     useEffect(() => {
@@ -85,48 +92,6 @@ export default function TreeEditor() {
         }, [setNodes]
     );
 
-    const onAddChild = useCallback(
-        (parentId: string) => {
-            setNodes((prevNodes) => {
-                const parent = prevNodes.find((n) => n.id === parentId);
-                if (!parent) return prevNodes;
-
-                const newType =
-                    parent.type === 'questionNode' ? 'answerNode' : 'questionNode';
-                
-                const newId = uuidv4();
-
-                const newNode: CustomNode = {
-                    id: newId,
-                    type: newType,
-                    position: {
-                        x: parent.position.x + 250,
-                        y: parent.position.y + 80,
-                    },
-                    data: {
-                        label: "",
-                        onChangeLabel,
-                        onAddChild,
-                        onDelete,
-                        onOpenProperties,
-                        onChangeProperties,
-                    } as NodeData
-                };
-
-                setEdges((prevEdges) => [
-                    ...prevEdges,
-                    {
-                        id: `e-${parentId}-${newId}`,
-                        source: parentId,
-                        target: newId,
-                    }
-                ]);
-                return [...prevNodes, newNode];
-            });
-        },
-        [setEdges, onChangeLabel]
-    );
-
     const onDelete = useCallback(
         (id: string) => {
             setNodes((prev) => prev.filter((n) => n.id !== id));
@@ -136,6 +101,75 @@ export default function TreeEditor() {
         },
         [setNodes, setEdges]
     );
+
+     const onAddChild = useCallback(
+    (parentId: string) => {
+        const currentNodes = nodesRef.current;
+        const currentEdges = edgesRef.current;
+
+        // 1. Parent-Knoten finden
+        const parent = currentNodes.find((n) => n.id === parentId);
+        if (!parent) return;
+
+        const parentData = parent.data as NodeData;
+        const parentKind = parentData.type as "question" | "answer";
+
+        // 2. Alle ausgehenden Kanten dieses Parents holen
+        const outgoingEdges = currentEdges.filter((e) => e.source === parentId);
+
+        // 3. Regel wie im alten AnswerNode:
+        //    Eine Antwort darf nur eine einzige Folgefrage haben.
+        if (parentKind === "answer" && outgoingEdges.length > 0) {
+            alert("Eine Antwort kann nur zu einer einzigen Folgefrage führen.");
+            return;
+        }
+
+        // 4. Kind-Typ bestimmen (fachlich)
+        const childKind: "question" | "answer" =
+            parentKind === "question" ? "answer" : "question";
+
+        // 5. React-Flow-Node-Typ bestimmen
+        const childNodeType: CustomNode["type"] =
+            childKind === "question" ? "questionNode" : "answerNode";
+
+        // 6. Neue ID
+        const newId = uuidv4();
+
+        // 7. Position wie früher: rechts daneben, darunter gestapelt pro Kind
+        const childIndex = outgoingEdges.length;
+        const newNode: CustomNode = {
+            id: newId,
+            type: childNodeType,
+            position: {
+                x: parent.position.x + 250,
+                y: parent.position.y + childIndex * 80,
+            },
+            data: {
+                label: "",
+                // "type" im data-Objekt: fachliche Art des Knotens
+                type: childKind,
+                properties: {},
+                onChangeLabel,
+                onAddChild,
+                onDelete,
+                onOpenProperties,
+                onChangeProperties,
+            } as NodeData,
+        };
+
+        // 8. Neue Kante hinzufügen
+        const newEdge: CustomEdge = {
+            id: `e-${parentId}-${newId}`,
+            source: parentId,
+            target: newId,
+        };
+
+        // 9. State aktualisieren
+        setNodes((prev) => [...prev, newNode]);
+        setEdges((prev) => [...prev, newEdge]);
+    },
+    [setNodes, setEdges, onChangeLabel, onDelete, onOpenProperties, onChangeProperties]
+);
 
     //Import-Export
 
@@ -181,6 +215,14 @@ export default function TreeEditor() {
             }));
         });
     }, [onChangeLabel, onAddChild, onDelete, onOpenProperties, onChangeProperties]);
+
+    useEffect(() => {
+        nodesRef.current = nodes;
+    }, [nodes]);
+
+    useEffect(() => {
+    edgesRef.current = edges;
+    }, [edges]);
 
     return (
         <>

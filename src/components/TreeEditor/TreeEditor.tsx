@@ -1,0 +1,225 @@
+import { useMemo, useCallback, useEffect, useState, useRef } from 'react';
+import {
+    ReactFlow,
+    Background,
+    Controls,
+    useNodesState,
+    useEdgesState,
+    BackgroundVariant,
+    MiniMap,
+} from '@xyflow/react';
+import { v4 as uuidv4 } from 'uuid';
+import '@xyflow/react/dist/style.css';
+import type { CustomNode, CustomEdge, NodeData } from '../../model/nodeTypes';
+import { QuestionNode } from "../nodes/QuestionNode";
+import { AnswerNode } from "../nodes/AnswerNode";
+import { PropertiesModal } from '../PropertiesModal/PropertiesModal';
+import { ImportExportBar } from '../Toolbar/ImportExportBar';
+
+
+const initialNodes: CustomNode[] = [
+    {
+        id: "q-1",
+        type: "questionNode",
+        position: { x: 0, y: 0 },
+        data: {
+            label: "Frage 1",
+            type: "question",
+        },
+    },
+    {
+        id: "a-1",
+        type: "answerNode",
+        position: { x: 250, y: -50 },
+        data: {
+            label: "Antwort 1.0",
+            type: "answer",
+        },
+    },
+];
+const initialEdges: CustomEdge[] = [
+    { id: "e-1", source: "q-1", target: "a-1" },
+];
+
+export default function TreeEditor() {
+    const [nodes, setNodes , onNodesChange] = useNodesState(initialNodes);
+    const [edges, setEdges , onEdgeChange] = useEdgesState(initialEdges);
+    const [propertiesNodeId, setPropertiesNodeId] = useState<string | null>(null);
+    const [propertiesDraft, setPropertiesDraft] = useState<Record<string, string>>({});
+    const [propertiesNodeLabel, setPropertiesNodeLabel] = useState<string | undefined>(undefined);
+    const nodesRef = useRef<CustomNode[]>(initialNodes);
+
+    // Callbacks
+    useEffect(() => {
+        nodesRef.current = nodes;
+    }, [nodes]);
+
+    const onOpenProperties = useCallback((id: string) => {
+        const node = nodesRef.current.find((n) => n.id === id);
+        if (!node) return;
+
+        const props = (node.data.properties ?? {}) as Record<string, string>;
+        setPropertiesNodeId(id);
+        setPropertiesNodeLabel(node.data.label);
+        setPropertiesDraft(props);
+    }, []);
+
+    const onChangeProperties = useCallback(
+        (id: string, properties: Record<string, string>) => {
+            setNodes((prev) =>
+                prev.map((n) =>
+                    n.id === id ? { ...n, data: { ...n.data, properties } } : n
+                )
+            );
+        },
+        [setNodes]
+    );
+
+    const onChangeLabel = useCallback(
+        (id: string, newLabel: string) => {
+            setNodes((prev) =>
+                prev.map((n) =>
+                    n.id === id ? { ...n, data: { ...n.data, label: newLabel } } : n
+                )
+            );
+        }, [setNodes]
+    );
+
+    const onAddChild = useCallback(
+        (parentId: string) => {
+            setNodes((prevNodes) => {
+                const parent = prevNodes.find((n) => n.id === parentId);
+                if (!parent) return prevNodes;
+
+                const newType =
+                    parent.type === 'questionNode' ? 'answerNode' : 'questionNode';
+                
+                const newId = uuidv4();
+
+                const newNode: CustomNode = {
+                    id: newId,
+                    type: newType,
+                    position: {
+                        x: parent.position.x + 250,
+                        y: parent.position.y + 80,
+                    },
+                    data: {
+                        label: "",
+                        onChangeLabel,
+                        onAddChild,
+                        onDelete,
+                        onOpenProperties,
+                        onChangeProperties,
+                    } as NodeData
+                };
+
+                setEdges((prevEdges) => [
+                    ...prevEdges,
+                    {
+                        id: `e-${parentId}-${newId}`,
+                        source: parentId,
+                        target: newId,
+                    }
+                ]);
+                return [...prevNodes, newNode];
+            });
+        },
+        [setEdges, onChangeLabel]
+    );
+
+    const onDelete = useCallback(
+        (id: string) => {
+            setNodes((prev) => prev.filter((n) => n.id !== id));
+            setEdges((prev) =>
+                prev.filter((e) => e.source !== id && e.target !== id)
+            );
+        },
+        [setNodes, setEdges]
+    );
+
+    //Import-Export
+
+    const handleImportClick = useCallback(() => {
+        console.log("Import-Button geklickt.");
+    }, []);
+
+    const handleExportClick = useCallback(() => {
+        console.log("Export-Button geklickt.");
+    }, []);
+
+
+    const nodeTypes = useMemo(
+        () => ({
+            questionNode: QuestionNode,
+            answerNode: AnswerNode,
+        }),
+        []
+    );
+
+    useEffect(() => {
+        setNodes((prev) => {
+            const needsUpdate = prev.some(
+                (n) =>
+                    !n.data.onChangeLabel ||
+                    !n.data.onAddChild ||
+                    !n.data.onDelete ||
+                    !n.data.onOpenProperties ||
+                    !n.data.onChangeProperties
+            );
+            if (!needsUpdate) return prev;
+
+            return prev.map((n) => ({
+                ...n,
+                data: {
+                    ...n.data,
+                    onChangeLabel,
+                    onAddChild,
+                    onDelete,
+                    onOpenProperties,
+                    onChangeProperties,
+                },
+            }));
+        });
+    }, [onChangeLabel, onAddChild, onDelete, onOpenProperties, onChangeProperties]);
+
+    return (
+        <>
+            <div
+                style={{
+                    width: "100%",
+                    height: "100vh",
+                    display: "flex",
+                    flexDirection: "column",
+                }}
+            >
+                <ImportExportBar
+                    onImportClick={handleImportClick}
+                    onExportClick={handleExportClick}
+                />
+            <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgeChange}
+                nodeTypes={nodeTypes}
+                fitView
+            >
+                <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
+                <Controls />
+                <MiniMap zoomable pannable />
+            </ReactFlow>
+
+            <PropertiesModal
+                open={propertiesNodeId !== null}
+                nodeLabel={propertiesNodeLabel}
+                properties={propertiesDraft}
+                onClose={() => setPropertiesNodeId(null)}
+                onSave={(props) => {
+                    if (!propertiesNodeId) return;
+                    onChangeProperties(propertiesNodeId, props);
+                }}
+                />
+            </div>
+        </>
+    );
+}

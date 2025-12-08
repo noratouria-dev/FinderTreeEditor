@@ -1,6 +1,6 @@
 import type { ChangeEvent } from 'react';
-import { Handle, Position, type NodeProps } from '@xyflow/react';
-import type { CustomNode } from '../../model/nodeTypes';
+import { Handle, Position, type NodeProps, useReactFlow, } from '@xyflow/react';
+import type { CustomNode, CustomEdge } from '../../model/nodeTypes';
 import { useEditableLabel } from '../../hooks/useEditableLabel';
 
 export type BaseNodeType = 'question' | 'answer';
@@ -10,12 +10,13 @@ interface BaseNodeProps extends NodeProps<CustomNode> {
 }
 
 export function BaseNode(props: BaseNodeProps) {
+    const { deleteElements } = useReactFlow<CustomNode, CustomEdge>();
+
     const { id, data, type } = props;
     const {
         label,
         onChangeLabel,
         onAddChild,
-        onDelete,
         onOpenProperties,
     } = data;
 
@@ -34,7 +35,7 @@ export function BaseNode(props: BaseNodeProps) {
 });
 
     const handleAddClick = () => onAddChild?.(id);
-    const handleDeleteClick = () => onDelete?.(id);
+    const handleDeleteClick = () => deleteElements({ nodes: [{ id }] });
     const handlePropsClick = () => onOpenProperties?.(id);
 
     const handleLabelDoubleClick = () => setEditing(true)

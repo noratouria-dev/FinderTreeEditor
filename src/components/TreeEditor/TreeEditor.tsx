@@ -5,9 +5,9 @@ import {
     Controls,
     useNodesState,
     useEdgesState,
-    useReactFlow,
     BackgroundVariant,
     MiniMap,
+    type OnBeforeDelete,
 } from '@xyflow/react';
 import { v4 as uuidv4 } from 'uuid';
 import '@xyflow/react/dist/style.css';
@@ -50,11 +50,6 @@ export default function TreeEditor() {
     const [propertiesNodeLabel, setPropertiesNodeLabel] = useState<string | undefined>(undefined);
     const nodesRef = useRef<CustomNode[]>(initialNodes);
     const edgesRef = useRef<CustomEdge[]>(initialEdges);
-    // ------------------------------------------------------------
-// 1. Hilfsfunktionen (lokal im TreeEditor, später auslagerbar)
-// ------------------------------------------------------------
-
-
 
     // Callbacks
     useEffect(() => {
@@ -92,15 +87,69 @@ export default function TreeEditor() {
         }, [setNodes]
     );
 
-    const onDelete = useCallback(
-        (id: string) => {
-            setNodes((prev) => prev.filter((n) => n.id !== id));
-            setEdges((prev) =>
-                prev.filter((e) => e.source !== id && e.target !== id)
+    const onBeforeDelete: OnBeforeDelete<CustomNode, CustomEdge> = useCallback(
+    async ({ nodes: nodesToDelete }) => {
+        const allEdges = edgesRef.current;
+        const allNodes = nodesRef.current;
+
+        // IDs der initial zu löschenden Knoten
+        const initialNodeIds = nodesToDelete.map((node) => node.id);
+
+        // Prüfen, ob einer der Knoten Kinder hat
+        const hasChildren = initialNodeIds.some((nodeId) =>
+            allEdges.some((edge) => edge.source === nodeId)
+        );
+
+        // Wenn kein Knoten Kinder hat → normal löschen
+        if (!hasChildren) {
+            return true;
+        }
+
+        // Warnhinweis wie im alten Projekt
+        const confirmDelete = window.confirm(
+            "Dieser Knoten hat untergeordnete Knoten. Möchtest du den gesamten Teilbaum löschen?"
+        );
+        if (!confirmDelete) {
+            return false;
+        }
+
+        // Rekursive Funktion zum Finden aller Nachkommen
+        const findDescendants = (nodeId: string): string[] => {
+            const directChildren = allEdges
+                .filter((edge) => edge.source === nodeId)
+                .map((edge) => edge.target);
+
+            const descendants = directChildren.flatMap((childId) =>
+                findDescendants(childId)
             );
-        },
-        [setNodes, setEdges]
-    );
+
+            return [...directChildren, ...descendants];
+        };
+
+        // Menge aller zu löschenden Node-IDs
+        const nodeIdsToDelete = new Set<string>();
+
+        initialNodeIds.forEach((id) => {
+            nodeIdsToDelete.add(id);
+            findDescendants(id).forEach((descId) => nodeIdsToDelete.add(descId));
+        });
+
+        const nodeObjectsToDelete = allNodes.filter((node) =>
+            nodeIdsToDelete.has(node.id)
+        );
+        const edgeObjectsToDelete = allEdges.filter(
+            (edge) =>
+                nodeIdsToDelete.has(edge.source) ||
+                nodeIdsToDelete.has(edge.target)
+        );
+        return {
+            nodes: nodeObjectsToDelete,
+            edges: edgeObjectsToDelete,
+        };
+    },
+    []
+);
+
 
      const onAddChild = useCallback(
     (parentId: string) => {
@@ -151,7 +200,6 @@ export default function TreeEditor() {
                 properties: {},
                 onChangeLabel,
                 onAddChild,
-                onDelete,
                 onOpenProperties,
                 onChangeProperties,
             } as NodeData,
@@ -168,7 +216,7 @@ export default function TreeEditor() {
         setNodes((prev) => [...prev, newNode]);
         setEdges((prev) => [...prev, newEdge]);
     },
-    [setNodes, setEdges, onChangeLabel, onDelete, onOpenProperties, onChangeProperties]
+    [setNodes, setEdges, onChangeLabel, onOpenProperties, onChangeProperties]
 );
 
     //Import-Export
@@ -196,7 +244,6 @@ export default function TreeEditor() {
                 (n) =>
                     !n.data.onChangeLabel ||
                     !n.data.onAddChild ||
-                    !n.data.onDelete ||
                     !n.data.onOpenProperties ||
                     !n.data.onChangeProperties
             );
@@ -208,13 +255,12 @@ export default function TreeEditor() {
                     ...n.data,
                     onChangeLabel,
                     onAddChild,
-                    onDelete,
                     onOpenProperties,
                     onChangeProperties,
                 },
             }));
         });
-    }, [onChangeLabel, onAddChild, onDelete, onOpenProperties, onChangeProperties]);
+    }, [onChangeLabel, onAddChild, onOpenProperties, onChangeProperties]);
 
     useEffect(() => {
         nodesRef.current = nodes;
@@ -243,6 +289,7 @@ export default function TreeEditor() {
                 edges={edges}
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgeChange}
+                onBeforeDelete={onBeforeDelete} 
                 nodeTypes={nodeTypes}
                 fitView
             >

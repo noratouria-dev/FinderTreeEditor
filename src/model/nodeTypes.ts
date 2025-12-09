@@ -7,7 +7,9 @@ export interface NodeData extends Record < string, any > {
     onChangeLabel?: (id: string, label: string) => void;
     onAddChild?: (id: string) => void;
     onOpenProperties?: (id: string) => void;
-    onChangeProperties?: (id: string, properties: Record<string, string>) => void
+    onChangeProperties?: (id: string, properties: Record<string, string>) => void;
+    collapsed?: boolean;
+
 }
 export type CustomNode = Node<NodeData>;
 export type CustomEdge = Edge;

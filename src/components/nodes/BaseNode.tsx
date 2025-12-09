@@ -59,7 +59,6 @@ export function BaseNode(props: BaseNodeProps) {
             <Handle type="source" position={Position.Right} />
 
             <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.7 }}>
-                {labelPrefix}
             </div>
 
             <input
@@ -69,7 +68,7 @@ export function BaseNode(props: BaseNodeProps) {
                 onChange={(e) => setValue(e.target.value)}
                 onBlur={commit}
                 onKeyDown={onKeyDown}
-                placeholder={`${labelPrefix}...`}
+                placeholder={`${labelPrefix}`}
                 onDoubleClick={handleLabelDoubleClick}
                 style={{
                     width: "100%",
@@ -106,7 +105,7 @@ export function BaseNode(props: BaseNodeProps) {
                 <button
                     type="button"
                     onClick={handleAddClick}
-                    title="Kindknoten hinzufügen"
+                    title={type === "question" ? "Antwort hinzufügen" : "Frage hinzufügen"}
                     style={{
                         border: "none",
                         background: "transparent",

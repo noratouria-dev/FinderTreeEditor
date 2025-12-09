@@ -2,9 +2,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
+const deleteElementsMock = vi.fn();
+
 vi.mock("@xyflow/react", () => {
     return {
-        
         Handle: (props: any) => (
             <div data-testid={`handle-${props.type}-${props.position}`} />
         ),
@@ -12,6 +13,9 @@ vi.mock("@xyflow/react", () => {
             Left: "left",
             Right: "right",
         },
+        useReactFlow: () => ({
+            deleteElements: deleteElementsMock,
+        }),
     };
 });
 
@@ -38,7 +42,6 @@ describe("QuestionNode", () => {
             label: "Frage 1",
             onChangeLabel: vi.fn(),
             onAddChild: vi.fn(),
-            onDelete: vi.fn(),
             onOpenProperties: vi.fn(),
             ...overrides,
         };
@@ -61,13 +64,13 @@ describe("QuestionNode", () => {
     it("zeigt den Hinweistext für eine Frage an", () => {
         renderQuestionNode();
 
-        expect(screen.getByText("Neue Frage...")).toBeInTheDocument();
+        expect(screen.getByPlaceholderText("Neue Frage...")).toBeInTheDocument();
     });
 
     it("ruft onAddChild mit der Node-ID auf, wenn der + Button geklickt wird", () => {
         const data = renderQuestionNode();
 
-        const addButton = screen.getByTitle("Kindknoten hinzufügen");
+        const addButton = screen.getByTitle("Antwort hinzufügen");
         fireEvent.click(addButton);
 
         expect(data.onAddChild).toHaveBeenCalledTimes(1);
@@ -80,8 +83,8 @@ describe("QuestionNode", () => {
         const deleteButton = screen.getByTitle("Knoten löschen");
         fireEvent.click(deleteButton);
 
-        expect(data.onDelete).toHaveBeenCalledTimes(1);
-        expect(data.onDelete).toHaveBeenCalledWith("q-1");
+         expect(deleteElementsMock).toHaveBeenCalledTimes(1);
+        expect(deleteElementsMock).toHaveBeenCalledWith({nodes: [{ id: "q-1" }],});
     });
 
     it("ruft onOpenProperties mit der Node-ID auf, wenn der Zahnrad-Button geklickt wird", () => {

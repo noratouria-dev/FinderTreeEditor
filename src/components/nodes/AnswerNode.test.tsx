@@ -2,6 +2,8 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
+const deleteElementsMock = vi.fn();
+
 vi.mock("@xyflow/react", () => {
     return {
         Handle: (props: any) => (
@@ -11,6 +13,9 @@ vi.mock("@xyflow/react", () => {
             Left: "left",
             Right: "right",
         },
+        useReactFlow: () => ({
+            deleteElements: deleteElementsMock,
+        }),
     };
 });
 
@@ -36,7 +41,6 @@ describe("AnswerNode", () => {
             label: "Antwort 1.0",
             onChangeLabel: vi.fn(),
             onAddChild: vi.fn(),
-            onDelete: vi.fn(),
             onOpenProperties: vi.fn(),
             ...overrides,
         };
@@ -59,13 +63,13 @@ describe("AnswerNode", () => {
     it("zeigt den Hinweistext für eine Antwort an", () => {
         renderAnswerNode();
 
-        expect(screen.getByText("Neue Antwort...")).toBeInTheDocument();
+        expect(screen.getByPlaceholderText("Neue Antwort...")).toBeInTheDocument();
     });
 
     it("ruft onAddChild mit der Node-ID auf, wenn der + Button geklickt wird", () => {
         const data = renderAnswerNode();
 
-        const addButton = screen.getByTitle("Kindknoten hinzufügen");
+        const addButton = screen.getByTitle("Frage hinzufügen");
         fireEvent.click(addButton);
 
         expect(data.onAddChild).toHaveBeenCalledTimes(1);
@@ -78,8 +82,8 @@ describe("AnswerNode", () => {
         const deleteButton = screen.getByTitle("Knoten löschen");
         fireEvent.click(deleteButton);
 
-        expect(data.onDelete).toHaveBeenCalledTimes(1);
-        expect(data.onDelete).toHaveBeenCalledWith("a-1");
+        expect(deleteElementsMock).toHaveBeenCalledTimes(1);
+        expect(deleteElementsMock).toHaveBeenCalledWith({nodes: [{ id: "a-1" }]});
     });
 
     it("ruft onOpenProperties mit der Node-ID auf, wenn der Zahnrad-Button geklickt wird", () => {

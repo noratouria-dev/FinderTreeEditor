@@ -17,6 +17,7 @@ import { AnswerNode } from "../nodes/AnswerNode";
 import { PropertiesModal } from '../PropertiesModal/PropertiesModal';
 import { ImportExportBar } from '../Toolbar/ImportExportBar';
 import { autoLayout } from '../../utils/autoLayoutDagre';
+import { useJsonImportExport } from '../../utils/useJsonImportExport';
 
 
 const initialNodes: CustomNode[] = [
@@ -51,6 +52,18 @@ export default function TreeEditor() {
     const [propertiesNodeLabel, setPropertiesNodeLabel] = useState<string | undefined>(undefined);
     const nodesRef = useRef<CustomNode[]>(initialNodes);
     const edgesRef = useRef<CustomEdge[]>(initialEdges);
+
+    const {
+    fileInputRef,
+    handleImportClick,
+    handleFileChange,
+    handleExportClick,
+} = useJsonImportExport({
+    setNodes,
+    setEdges,
+    nodesRef,
+    edgesRef,
+});
 
     // Callbacks
 
@@ -160,7 +173,6 @@ export default function TreeEditor() {
     []
 );
 
-
      const onAddChild = useCallback(
     (parentId: string) => {
         const currentNodes = nodesRef.current;
@@ -229,17 +241,6 @@ export default function TreeEditor() {
     [setNodes, setEdges, onChangeLabel, onOpenProperties, onChangeProperties]
 );
 
-    //Import-Export
-
-    const handleImportClick = useCallback(() => {
-        console.log("Import-Button geklickt.");
-    }, []);
-
-    const handleExportClick = useCallback(() => {
-        console.log("Export-Button geklickt.");
-    }, []);
-
-
     const nodeTypes = useMemo(
         () => ({
             questionNode: QuestionNode,
@@ -287,10 +288,18 @@ export default function TreeEditor() {
                 <ImportExportBar
                     onImportClick={handleImportClick}
                     onExportClick={handleExportClick}
+                    
                 />
                <div className="toolbar">
                     <button onClick={onAutoLayout}>Auto-Layout</button>
              </div>
+             <input
+                type="file"
+                accept=".json,application/json"
+                ref={fileInputRef}
+                style={{ display: "none" }}
+                onChange={handleFileChange}
+            />
             <ReactFlow
                 nodes={nodes}
                 edges={edges}

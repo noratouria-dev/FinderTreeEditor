@@ -1,7 +1,13 @@
-import type { ChangeEvent } from 'react';
 import { Handle, Position, type NodeProps, useReactFlow, } from '@xyflow/react';
 import type { CustomNode, CustomEdge } from '../../model/nodeTypes';
-import { useEditableLabel } from '../../hooks/useEditableLabel';
+import { useEditableLabel } from "../../hooks/useEditableLabel";
+import { EditableLabel } from './EditableLabel';
+import "../../styles/BaseNode.css"
+import EditDocumentIcon from '@mui/icons-material/EditDocument';
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
+import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
+import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
+import IconButton from '@mui/material/IconButton';
 
 export type BaseNodeType = 'question' | 'answer';
 
@@ -11,16 +17,11 @@ interface BaseNodeProps extends NodeProps<CustomNode> {
 
 export function BaseNode(props: BaseNodeProps) {
     const { deleteElements } = useReactFlow<CustomNode, CustomEdge>();
-
     const { id, data, type } = props;
-    const {
-        label,
-        onChangeLabel,
-        onAddChild,
-        onOpenProperties,
-    } = data;
+    const { label, onChangeLabel, onAddChild, onOpenProperties, onToggleCollapse, collapsed } = data;
 
     const labelPrefix = type === 'question' ? 'Neue Frage...' : 'Neue Antwort...';
+    const nodeClass = `${type}-node`;
 
     const {
         editing,
@@ -31,105 +32,79 @@ export function BaseNode(props: BaseNodeProps) {
         commit,
         onKeyDown,
     } = useEditableLabel(label ?? "", (val) => {
-    onChangeLabel?.(id, val);
-});
+        onChangeLabel?.(id, val);
+    });
 
     const handleAddClick = () => onAddChild?.(id);
     const handleDeleteClick = () => deleteElements({ nodes: [{ id }] });
     const handlePropsClick = () => onOpenProperties?.(id);
+    const handleCollapseClick = () => onToggleCollapse?.(id);
 
-    const handleLabelDoubleClick = () => setEditing(true)
-        ;
+    const titleProp = "Eigenschaften bearbeiten"
+    const titleAddChild = type === 'question' ? 'Neue Frage...' : 'Neue Antwort...';
+    const titleCollapse = data.collapsed ? "Ausklappen" : "Einklappen"
+
     return (
-        <div
-            style={{
-                position: "relative",
-                padding: "8px 12px",
-                borderRadius: 8,
-                border: "1px solid #555",
-                background: "#ffffff",
-                minWidth: 180,
-                boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-            }}
-        >
-            <Handle type="target" position={Position.Left} />
-            <Handle type="source" position={Position.Right} />
+        <>
+            <div className={`node-base ${nodeClass}`} onDoubleClick={() => setEditing(true)} >
 
-            <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.7 }}>
+                <div className={`row1 ${nodeClass}`} />
+
+                <div className={`row2 ${nodeClass}`}>
+                    <div className={`node-label ${nodeClass ?? ""}`} >
+                        <EditableLabel
+                            editing={editing}
+                            value={value}
+                            placeholder={labelPrefix}
+                            inputRef={inputRef}
+                            onChange={(val) => setValue(val)}
+                            onBlur={commit}
+                            onKeyDown={onKeyDown}
+                            className={nodeClass}
+                        />
+                    </div>
+                    <IconButton
+                        onClick={handleAddClick}
+                        title={titleAddChild}
+                        aria-label={titleAddChild}
+                    >
+                        <AddCircleOutlineOutlinedIcon />
+                    </IconButton>
+
+                    <IconButton
+                        onClick={handleCollapseClick}
+                        title={titleCollapse}
+                        aria-label={titleCollapse}
+                    >
+                        <ShareOutlinedIcon />
+                    </IconButton>
+                </div>
+
+                <div className={`row3 ${nodeClass}`}>
+                    <IconButton
+                        onClick={handlePropsClick}
+                        title={titleProp}
+                        aria-label={titleProp}
+                    >
+                        <EditDocumentIcon />
+                    </IconButton>
+
+                    <IconButton
+                        onClick={handleDeleteClick}
+                        title="Knoten löschen"
+                        aria-label="Knoten löschen"
+                    >
+                        <DeleteOutlinedIcon />
+                    </IconButton>
+                </div>
+
+                <Handle type="target" position={Position.Left} />
+                <Handle type="source" position={Position.Right} />
             </div>
 
-            <input
-                ref={inputRef}
-                type="text"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                onBlur={commit}
-                onKeyDown={onKeyDown}
-                placeholder={`${labelPrefix}`}
-                onDoubleClick={handleLabelDoubleClick}
-                style={{
-                    width: "100%",
-                    borderRadius: 4,
-                    border: "1px solid #ccc",
-                    padding: "4px 6px",
-                    fontSize: 13,
-                }}
-            />
+        </>
 
-            <div
-                style={{
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    gap: 6,
-                    marginTop: 4,
-                    fontSize: 12,
-                }}
-            >
-
-                <button
-                    type="button"
-                    onClick={handlePropsClick}
-                    title="Eigenschaften bearbeiten"
-                    style={{
-                        border: "none",
-                        background: "transparent",
-                        cursor: "pointer",
-                    }}
-                >
-                    ⚙
-                </button>
-
-                <button
-                    type="button"
-                    onClick={handleAddClick}
-                    title={type === "question" ? "Antwort hinzufügen" : "Frage hinzufügen"}
-                    style={{
-                        border: "none",
-                        background: "transparent",
-                        cursor: "pointer",
-                    }}
-                >
-                    ＋
-                </button>
-
-                <button
-                    type="button"
-                    onClick={handleDeleteClick}
-                    title="Knoten löschen"
-                    style={{
-                        border: "none",
-                        background: "transparent",
-                        cursor: "pointer",
-                    }}
-                >
-                    🗑
-                </button>
-            </div>
-        </div>
     );
 }
 
-    
+

@@ -1,18 +1,76 @@
-import { useEffect, useState } from "react";
-import { v4 as uuidv4 } from 'uuid';
-
-interface PropertyRow {
-    id: string;
-    key: string;
-    value: string;
-}
+import { useEffect, useRef, useState } from "react";
+import Draggable from "react-draggable";
+import {
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+    Button,
+    Table,
+    TableHead,
+    TableBody,
+    TableRow,
+    TableCell,
+    TableFooter,
+    TextField,
+    Paper,
+    Box,
+    type PaperProps,
+} from "@mui/material";
+import ContentSaveOutline from "mdi-material-ui/ContentSaveOutline";
+import RenameOutline from "mdi-material-ui/RenameOutline";
+import DeleteOutline from "mdi-material-ui/DeleteOutline";
 
 export interface PropertiesModalProps {
     open: boolean;
-    nodeLabel?: string; // z.B. aktueller Knotentext für den Titel
+    nodeLabel?: string; // aktueller Knotentext für den Titel
     properties: Record<string, string>;
     onClose: () => void;
     onSave: (properties: Record<string, string>) => void;
+}
+
+type Row = {
+    id: string;
+    key: string;
+    value: string;
+    isEditing: boolean;
+};
+
+function createRowsFromProps(props: Record<string, string> | undefined): Row[] {
+    const entries = Object.entries(props ?? {});
+    if (entries.length === 0) {
+        // keine Eigenschaften -> eine leere, direkt editierbare Zeile
+        return [
+            {
+                id: crypto.randomUUID(),
+                key: "",
+                value: "",
+                isEditing: true,
+            },
+        ];
+    }
+
+    return entries.map(([key, value]) => ({
+        id: crypto.randomUUID(),
+        key,
+        value,
+        isEditing: false,
+    }));
+}
+
+// Draggable-Paper für den Dialog
+function PaperComponent(props: PaperProps) {
+    const nodeRef = useRef<HTMLDivElement>(null);
+
+    return (
+        <Draggable
+            nodeRef={nodeRef}
+            handle="#draggable-dialog-title"
+            cancel={'[class*="MuiDialogContent-root"]'}
+        >
+            <Paper {...props} ref={nodeRef} />
+        </Draggable>
+    );
 }
 
 export function PropertiesModal({
@@ -22,243 +80,163 @@ export function PropertiesModal({
     onClose,
     onSave,
 }: PropertiesModalProps) {
-    const [rows, setRows] = useState<PropertyRow[]>([]);
+    const [rows, setRows] = useState<Row[]>(() =>
+        createRowsFromProps(properties)
+    );
+    const [originalRows, setOriginalRows] = useState<Row[]>(() =>
+        createRowsFromProps(properties)
+    );
 
+    // Beim Öffnen: Rows aus den aktuellen Properties neu bauen
     useEffect(() => {
         if (!open) return;
-
-        const initialRows: PropertyRow[] = Object.entries(properties ?? {}).map(
-            ([key, value]) => ({
-                id: uuidv4(),
-                key,
-                value,
-            })
-        );
-
-        if (initialRows.length === 0) {
-            initialRows.push({
-                id: uuidv4(),
-                key: "",
-                value: "",
-            });
-        }
-
-        setRows(initialRows);
+        const next = createRowsFromProps(properties);
+        setRows(next);
+        setOriginalRows(next);
     }, [open, properties]);
-
-    if (!open) {
-        return null;
-    }
-
-    const handleChangeKey = (id: string, newKey: string) => {
-        setRows((prev) =>
-            prev.map((row) => (row.id === id ? { ...row, key: newKey } : row))
-        );
-    };
-
-    const handleChangeValue = (id: string, newValue: string) => {
-        setRows((prev) =>
-            prev.map((row) => (row.id === id ? { ...row, value: newValue } : row))
-        );
-    };
 
     const handleAddRow = () => {
         setRows((prev) => [
             ...prev,
-            { id: crypto.randomUUID(), key: "", value: "" },
+            { id: crypto.randomUUID(), key: "", value: "", isEditing: true },
         ]);
     };
 
     const handleRemoveRow = (id: string) => {
-        setRows((prev) => prev.filter((row) => row.id !== id));
+        setRows((prev) => prev.filter((r) => r.id !== id));
     };
 
-    const handleCancel = () => {
-        onClose();
+    const handleChangeRow = (
+        id: string,
+        field: "key" | "value",
+        newVal: string
+    ) => {
+        setRows((prev) =>
+            prev.map((r) => (r.id === id ? { ...r, [field]: newVal } : r))
+        );
     };
 
-    const handleSave = () => {
+    const handleToggleEdit = (id: string, isEditing: boolean) => {
+        setRows((prev) =>
+            prev.map((r) => (r.id === id ? { ...r, isEditing } : r))
+        );
+    };
+
+    const handleSaveAll = () => {
         const result: Record<string, string> = {};
-
-        for (const row of rows) {
-            const trimmedKey = row.key.trim();
-            if (!trimmedKey) continue; // leere Keys ignorieren
-            result[trimmedKey] = row.value;
-        }
+        rows.forEach(({ key, value }) => {
+            const trimmedKey = key.trim();
+            if (trimmedKey) {
+                result[trimmedKey] = value.trim();
+            }
+        });
 
         onSave(result);
         onClose();
     };
 
+    const handleCancel = () => {
+        setRows(originalRows); // Ursprungszustand zurück
+        onClose();
+    };
+
     return (
-        <div
-            style={{
-                position: "fixed",
-                inset: 0,
-                backgroundColor: "rgba(0,0,0,0.35)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 1000,
-            }}
+        <Dialog
+            open={open}
+            onClose={handleCancel}
+            PaperComponent={PaperComponent}
+            aria-labelledby="draggable-dialog-title"
+            scroll="paper"
         >
-            <div
-                style={{
-                    backgroundColor: "#ffffff",
-                    borderRadius: 8,
-                    padding: 16,
-                    minWidth: 360,
-                    maxWidth: 480,
-                    maxHeight: "80vh",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 12,
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
-                }}
-            >
-                <div
-                    style={{
-                        fontWeight: 600,
-                        fontSize: 14,
-                        marginBottom: 4,
-                    }}
-                >
-                    Eigenschaften {nodeLabel ? `für "${nodeLabel}"` : ""}
-                </div>
+            <DialogTitle id="draggable-dialog-title">
+                {nodeLabel ? <>Eigenschaften für „{nodeLabel}“</> : "Eigenschaften"}
+            </DialogTitle>
 
-                <div
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr 40px",
-                        gap: 8,
-                        fontSize: 12,
-                        fontWeight: 600,
-                        opacity: 0.7,
-                    }}
-                >
-                    <div>Key</div>
-                    <div>Value</div>
-                    <div></div>
-                </div>
+            <DialogContent>
+                <Table>
+                    <TableHead>
+                        <TableRow>
+                            <TableCell>Eigenschaft</TableCell>
+                            <TableCell>Wert</TableCell>
+                            <TableCell align="right">Aktion</TableCell>
+                        </TableRow>
+                    </TableHead>
 
-                <div
-                    style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 6,
-                        overflowY: "auto",
-                    }}
-                >
-                    {rows.map((row) => (
-                        <div
-                            key={row.id}
-                            style={{
-                                display: "grid",
-                                gridTemplateColumns: "1fr 1fr 40px",
-                                gap: 8,
-                                alignItems: "center",
-                            }}
-                        >
-                            <input
-                                type="text"
-                                value={row.key}
-                                onChange={(e) => handleChangeKey(row.id, e.target.value)}
-                                placeholder="z.B. Artikelnummer"
-                                style={{
-                                    width: "100%",
-                                    borderRadius: 4,
-                                    border: "1px solid #ccc",
-                                    padding: "4px 6px",
-                                    fontSize: 12,
-                                }}
-                            />
-                            <input
-                                type="text"
-                                value={row.value}
-                                onChange={(e) => handleChangeValue(row.id, e.target.value)}
-                                placeholder="Wert"
-                                style={{
-                                    width: "100%",
-                                    borderRadius: 4,
-                                    border: "1px solid #ccc",
-                                    padding: "4px 6px",
-                                    fontSize: 12,
-                                }}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => handleRemoveRow(row.id)}
-                                title="Eigenschaft entfernen"
-                                style={{
-                                    border: "none",
-                                    background: "transparent",
-                                    cursor: "pointer",
-                                    fontSize: 16,
-                                }}
-                            >
-                                ✕
-                            </button>
-                        </div>
-                    ))}
-                </div>
+                    <TableBody>
+                        {rows.map((row) => (
+                            <TableRow key={row.id}>
+                                <TableCell>
+                                    {row.isEditing ? (
+                                        <TextField
+                                            variant="outlined"
+                                            size="small"
+                                            fullWidth
+                                            value={row.key}
+                                            onChange={(e) =>
+                                                handleChangeRow(row.id, "key", e.target.value)
+                                            }
+                                        />
+                                    ) : (
+                                        <span>{row.key}</span>
+                                    )}
+                                </TableCell>
 
-                <button
-                    type="button"
-                    onClick={handleAddRow}
-                    style={{
-                        alignSelf: "flex-start",
-                        marginTop: 4,
-                        border: "none",
-                        background: "transparent",
-                        cursor: "pointer",
-                        fontSize: 12,
-                    }}
-                >
-                    ＋ Eigenschaft hinzufügen
-                </button>
+                                <TableCell>
+                                    {row.isEditing ? (
+                                        <TextField
+                                            variant="outlined"
+                                            size="small"
+                                            fullWidth
+                                            value={row.value}
+                                            onChange={(e) =>
+                                                handleChangeRow(row.id, "value", e.target.value)
+                                            }
+                                        />
+                                    ) : (
+                                        <span>{row.value}</span>
+                                    )}
+                                </TableCell>
 
-                <div
-                    style={{
-                        display: "flex",
-                        justifyContent: "flex-end",
-                        gap: 8,
-                        marginTop: 8,
-                    }}
-                >
-                    <button
-                        type="button"
-                        onClick={handleCancel}
-                        style={{
-                            borderRadius: 4,
-                            border: "1px solid #ccc",
-                            padding: "4px 10px",
-                            fontSize: 12,
-                            background: "#f5f5f5",
-                            cursor: "pointer",
-                        }}
-                    >
-                        Abbrechen
-                    </button>
-                    <button
-                        type="button"
-                        onClick={handleSave}
-                        style={{
-                            borderRadius: 4,
-                            border: "none",
-                            padding: "4px 10px",
-                            fontSize: 12,
-                            background: "#1976d2",
-                            color: "#fff",
-                            cursor: "pointer",
-                        }}
-                    >
-                        Speichern
-                    </button>
-                </div>
-            </div>
-        </div>
+                                <TableCell align="right">
+                                    <Box display="flex" justifyContent="flex-end" gap={1}>
+                                        {row.isEditing ? (
+                                            <ContentSaveOutline
+                                                onClick={() => handleToggleEdit(row.id, false)}
+                                                style={{ cursor: "pointer" }}
+                                            />
+                                        ) : (
+                                            <RenameOutline
+                                                onClick={() => handleToggleEdit(row.id, true)}
+                                                style={{ cursor: "pointer" }}
+                                            />
+                                        )}
+
+                                        <DeleteOutline
+                                            onClick={() => handleRemoveRow(row.id)}
+                                            style={{ cursor: "pointer" }}
+                                        />
+                                    </Box>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+
+                    <TableFooter>
+                        <Button onClick={handleAddRow}>
+                            <span>Eigenschaft hinzufügen</span>
+                        </Button>
+                    </TableFooter>
+                </Table>
+            </DialogContent>
+
+            <DialogActions>
+                <Button variant="save" onClick={handleSaveAll}>
+                    <span>Speichern</span>
+                </Button>
+                <Button variant="cancel" onClick={handleCancel}>
+                    <span>Abbrechen</span>
+                </Button>
+            </DialogActions>
+        </Dialog>
     );
 }
-
-
-

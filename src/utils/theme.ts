@@ -146,7 +146,7 @@ export const customTheme = createTheme({
                         backgroundColor: '#0000008a',
                         lineHeight: 1.5,
                     }
-                }
+                },
 
             ]
         },
@@ -162,6 +162,7 @@ export const customTheme = createTheme({
                     }
                 },
             },
+
         },
         MuiSvgIcon: {
             styleOverrides: {
@@ -178,9 +179,10 @@ export const customTheme = createTheme({
                     justifyContent: 'center',
                     fontSize: '2rem',
                     color: '#45c08a',
-                   
+
                 }
             }
+
         },
         MuiToolbar: {
             styleOverrides: {

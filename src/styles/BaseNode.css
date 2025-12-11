@@ -1,0 +1,55 @@
+.node-base {
+    display: grid;
+    grid-template-rows: repeat(3, 1fr); /*3 gleich hohe Zeilen*/
+    grid-template-columns: 1fr auto auto;   /* 3 Spalten: Label | Icon | Icon*/
+    align-items: center;
+    max-width: 140px;
+    min-width: 140px;
+    height: 50px;
+    padding: 0px 4px 0px 4px;
+    background-color: white;
+    border: 1px solid #c3c1c1 ;
+    border-radius: 7.5px;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+/* Zeile 1: row1 bleibt unsichtbar, reserviert aber Höhe */
+.row1 {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    background: transparent;
+    pointer-events: none;
+}
+
+.row2 {
+    display: contents;
+}
+ /* Zeile 2: Label in Spalte 1*/
+.node-label {
+    min-width: 0;                           /* erlaubt Ellipsis */
+    display: flex;
+    align-items: center;
+    
+}
+/* nur text */
+.node-label-text {
+    display: block; 
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    width: 110px;
+    overflow: hidden;           
+    font-size: 0.6rem;
+    color: #585858;
+    border: 1px solid #e7e7e793 ;
+    border-radius: 4px;
+}
+
+.row3 {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    overflow: hidden;
+}
+

@@ -18,7 +18,7 @@ interface BaseNodeProps extends NodeProps<CustomNode> {
 export function BaseNode(props: BaseNodeProps) {
     const { deleteElements } = useReactFlow<CustomNode, CustomEdge>();
     const { id, data, type } = props;
-    const { label, onChangeLabel, onAddChild, onOpenProperties, onToggleCollapse, collapsed } = data;
+    const { label, onChangeLabel, onAddChild, onOpenProperties, onToggleCollapse } = data;
 
     const labelPrefix = type === 'question' ? 'Neue Frage...' : 'Neue Antwort...';
     const nodeClass = `${type}-node`;
@@ -31,9 +31,7 @@ export function BaseNode(props: BaseNodeProps) {
         inputRef,
         commit,
         onKeyDown,
-    } = useEditableLabel(label ?? "", (val) => {
-        onChangeLabel?.(id, val);
-    });
+    } = useEditableLabel(label ?? "", (val) => { onChangeLabel?.(id, val); });
 
     const handleAddClick = () => onAddChild?.(id);
     const handleDeleteClick = () => deleteElements({ nodes: [{ id }] });
@@ -41,7 +39,7 @@ export function BaseNode(props: BaseNodeProps) {
     const handleCollapseClick = () => onToggleCollapse?.(id);
 
     const titleProp = "Eigenschaften bearbeiten"
-    const titleAddChild = type === 'question' ? 'Neue Frage...' : 'Neue Antwort...';
+        const titleAddChild = type === 'question' ? 'Antwort hinzufügen' : 'Frage hinzufügen';
     const titleCollapse = data.collapsed ? "Ausklappen" : "Einklappen"
 
     return (
@@ -101,10 +99,14 @@ export function BaseNode(props: BaseNodeProps) {
                 <Handle type="target" position={Position.Left} />
                 <Handle type="source" position={Position.Right} />
             </div>
-
-        </>
-
+         </>
     );
 }
+
+
+
+
+
+
 
 

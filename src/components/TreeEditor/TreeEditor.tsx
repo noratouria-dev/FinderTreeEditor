@@ -11,7 +11,6 @@ import {
 } from '@xyflow/react';
 import { v4 as uuidv4 } from 'uuid';
 import '@xyflow/react/dist/style.css';
-import '../../styles/TreeEditor.css'
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import IconButton from '@mui/material/IconButton';
 import type { CustomNode, CustomEdge, NodeData } from '../../model/nodeTypes';
@@ -22,7 +21,6 @@ import { ImportExportBar } from '../Toolbar/ImportExportBar';
 import { autoLayout } from '../../utils/autoLayoutDagre';
 import { useJsonImportExport } from '../../utils/useJsonImportExport';
 import { useToggleCollapse } from '../../hooks/useToggleCollapse';
-
 
 
 const initialNodes: CustomNode[] = [
@@ -38,6 +36,7 @@ const initialNodes: CustomNode[] = [
 
 ];
 const initialEdges: CustomEdge[] = [];
+
 
 export default function TreeEditor() {
     const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
@@ -56,14 +55,7 @@ export default function TreeEditor() {
         handleImportClick,
         handleFileChange,
         handleExportClick,
-    } = useJsonImportExport({
-        setNodes,
-        setEdges,
-        nodesRef,
-        edgesRef,
-    });
-
-    // Callbacks
+    } = useJsonImportExport({ setNodes, setEdges, nodesRef, edgesRef, });
 
     useEffect(() => {
         nodesRef.current = nodes;
@@ -113,20 +105,16 @@ export default function TreeEditor() {
             const allEdges = edgesRef.current;
             const allNodes = nodesRef.current;
 
-            // IDs der initial zu löschenden Knoten
             const initialNodeIds = nodesToDelete.map((node) => node.id);
 
-            // Prüfen, ob einer der Knoten Kinder hat
             const hasChildren = initialNodeIds.some((nodeId) =>
                 allEdges.some((edge) => edge.source === nodeId)
             );
 
-            // Wenn kein Knoten Kinder hat → normal löschen
             if (!hasChildren) {
                 return true;
             }
 
-            // Warnhinweis wie im alten Projekt
             const confirmDelete = window.confirm(
                 "Dieser Knoten hat untergeordnete Knoten. Möchtest du den gesamten Teilbaum löschen?"
             );
@@ -134,20 +122,16 @@ export default function TreeEditor() {
                 return false;
             }
 
-            // Rekursive Funktion zum Finden aller Nachkommen
             const findDescendants = (nodeId: string): string[] => {
                 const directChildren = allEdges
                     .filter((edge) => edge.source === nodeId)
                     .map((edge) => edge.target);
 
-                const descendants = directChildren.flatMap((childId) =>
-                    findDescendants(childId)
-                );
+                const descendants = directChildren.flatMap((childId) => findDescendants(childId));
 
                 return [...directChildren, ...descendants];
             };
 
-            // Menge aller zu löschenden Node-IDs
             const nodeIdsToDelete = new Set<string>();
 
             initialNodeIds.forEach((id) => {
@@ -155,9 +139,7 @@ export default function TreeEditor() {
                 findDescendants(id).forEach((descId) => nodeIdsToDelete.add(descId));
             });
 
-            const nodeObjectsToDelete = allNodes.filter((node) =>
-                nodeIdsToDelete.has(node.id)
-            );
+            const nodeObjectsToDelete = allNodes.filter((node) => nodeIdsToDelete.has(node.id));
             const edgeObjectsToDelete = allEdges.filter(
                 (edge) =>
                     nodeIdsToDelete.has(edge.source) ||
@@ -176,35 +158,28 @@ export default function TreeEditor() {
             const currentNodes = nodesRef.current;
             const currentEdges = edgesRef.current;
 
-            // 1. Parent-Knoten finden
             const parent = currentNodes.find((n) => n.id === parentId);
             if (!parent) return;
 
             const parentData = parent.data as NodeData;
             const parentKind = parentData.type as "question" | "answer";
 
-            // 2. Alle ausgehenden Kanten dieses Parents holen
             const outgoingEdges = currentEdges.filter((e) => e.source === parentId);
 
-            // 3. Regel wie im alten AnswerNode:
-            //    Eine Antwort darf nur eine einzige Folgefrage haben.
+
             if (parentKind === "answer" && outgoingEdges.length > 0) {
                 alert("Eine Antwort kann nur zu einer einzigen Folgefrage führen.");
                 return;
             }
 
-            // 4. Kind-Typ bestimmen (fachlich)
             const childKind: "question" | "answer" =
                 parentKind === "question" ? "answer" : "question";
 
-            // 5. React-Flow-Node-Typ bestimmen
             const childNodeType: CustomNode["type"] =
                 childKind === "question" ? "questionNode" : "answerNode";
 
-            // 6. Neue ID
             const newId = uuidv4();
 
-            // 7. Position wie früher: rechts daneben, darunter gestapelt pro Kind
             const childIndex = outgoingEdges.length;
             const newNode: CustomNode = {
                 id: newId,
@@ -215,7 +190,6 @@ export default function TreeEditor() {
                 },
                 data: {
                     label: "",
-                    // "type" im data-Objekt: fachliche Art des Knotens
                     type: childKind,
                     properties: {},
                     onChangeLabel,
@@ -225,19 +199,20 @@ export default function TreeEditor() {
                 } as NodeData,
             };
 
-            // 8. Neue Kante hinzufügen
             const newEdge: CustomEdge = {
                 id: `e-${parentId}-${newId}`,
                 source: parentId,
                 target: newId,
             };
 
-            // 9. State aktualisieren
             setNodes((prev) => [...prev, newNode]);
             setEdges((prev) => [...prev, newEdge]);
         },
         [setNodes, setEdges, onChangeLabel, onOpenProperties, onChangeProperties]
     );
+
+
+
 
     const nodeTypes = useMemo(
         () => ({
@@ -285,11 +260,7 @@ export default function TreeEditor() {
                     flexDirection: "column",
                 }}
             >
-                <ImportExportBar
-                    onImportClick={handleImportClick}
-                    onExportClick={handleExportClick}
-
-                />
+                <ImportExportBar onImportClick={handleImportClick} onExportClick={handleExportClick} />
 
                 <input
                     type="file"
@@ -310,12 +281,8 @@ export default function TreeEditor() {
                     <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
                     <Controls>
                         <IconButton>
-                            <AutoAwesomeOutlinedIcon
-                                onClick={onAutoLayout}
-                                style={{ fontSize: "1.3rem", color: '#585858'}}
-                            ></AutoAwesomeOutlinedIcon>
+                            <AutoAwesomeOutlinedIcon onClick={onAutoLayout} style={{ fontSize: "1.3rem", color: '#585858' }}></AutoAwesomeOutlinedIcon>
                         </IconButton>
-
                     </Controls>
                     <MiniMap zoomable pannable />
 
@@ -335,3 +302,7 @@ export default function TreeEditor() {
         </>
     );
 }
+
+
+
+

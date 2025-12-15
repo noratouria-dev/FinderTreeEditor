@@ -39,7 +39,6 @@ type Row = {
 function createRowsFromProps(props: Record<string, string> | undefined): Row[] {
     const entries = Object.entries(props ?? {});
     if (entries.length === 0) {
-        // keine Eigenschaften -> eine leere, direkt editierbare Zeile
         return [
             {
                 id: crypto.randomUUID(),
@@ -54,11 +53,10 @@ function createRowsFromProps(props: Record<string, string> | undefined): Row[] {
         id: crypto.randomUUID(),
         key,
         value,
-        isEditing: false,
+        isEditing: true,
     }));
 }
 
-// Draggable-Paper für den Dialog
 function PaperComponent(props: PaperProps) {
     const nodeRef = useRef<HTMLDivElement>(null);
 
@@ -73,13 +71,8 @@ function PaperComponent(props: PaperProps) {
     );
 }
 
-export function PropertiesModal({
-    open,
-    nodeLabel,
-    properties,
-    onClose,
-    onSave,
-}: PropertiesModalProps) {
+export function PropertiesModal({ open, nodeLabel, properties, onClose, onSave, }: PropertiesModalProps) {
+
     const [rows, setRows] = useState<Row[]>(() =>
         createRowsFromProps(properties)
     );
@@ -87,7 +80,6 @@ export function PropertiesModal({
         createRowsFromProps(properties)
     );
 
-    // Beim Öffnen: Rows aus den aktuellen Properties neu bauen
     useEffect(() => {
         if (!open) return;
         const next = createRowsFromProps(properties);
@@ -130,13 +122,12 @@ export function PropertiesModal({
                 result[trimmedKey] = value.trim();
             }
         });
-
         onSave(result);
         onClose();
     };
 
     const handleCancel = () => {
-        setRows(originalRows); // Ursprungszustand zurück
+        setRows(originalRows);
         onClose();
     };
 
@@ -148,9 +139,7 @@ export function PropertiesModal({
             aria-labelledby="draggable-dialog-title"
             scroll="paper"
         >
-            <DialogTitle id="draggable-dialog-title">
-                {nodeLabel ? <>Eigenschaften für „{nodeLabel}“</> : "Eigenschaften"}
-            </DialogTitle>
+                        <DialogTitle id="draggable-dialog-title"> {nodeLabel ? <>Eigenschaften für "{nodeLabel}"</> : "Eigenschaften"} </DialogTitle>
 
             <DialogContent>
                 <Table>
@@ -176,9 +165,7 @@ export function PropertiesModal({
                                                 handleChangeRow(row.id, "key", e.target.value)
                                             }
                                         />
-                                    ) : (
-                                        <span>{row.key}</span>
-                                    )}
+                                    ) : (<span>{row.key}</span>)}
                                 </TableCell>
 
                                 <TableCell>
@@ -192,9 +179,7 @@ export function PropertiesModal({
                                                 handleChangeRow(row.id, "value", e.target.value)
                                             }
                                         />
-                                    ) : (
-                                        <span>{row.value}</span>
-                                    )}
+                                    ) : (<span>{row.value}</span>)}
                                 </TableCell>
 
                                 <TableCell align="right">
@@ -205,16 +190,9 @@ export function PropertiesModal({
                                                 style={{ cursor: "pointer" }}
                                             />
                                         ) : (
-                                            <RenameOutline
-                                                onClick={() => handleToggleEdit(row.id, true)}
-                                                style={{ cursor: "pointer" }}
-                                            />
+                                            <RenameOutline onClick={() => handleToggleEdit(row.id, true)} style={{ cursor: "pointer" }} />
                                         )}
-
-                                        <DeleteOutline
-                                            onClick={() => handleRemoveRow(row.id)}
-                                            style={{ cursor: "pointer" }}
-                                        />
+                                        <DeleteOutline onClick={() => handleRemoveRow(row.id)} style={{ cursor: "pointer" }} />
                                     </Box>
                                 </TableCell>
                             </TableRow>
@@ -222,21 +200,16 @@ export function PropertiesModal({
                     </TableBody>
 
                     <TableFooter>
-                        <Button onClick={handleAddRow}>
-                            <span>Eigenschaft hinzufügen</span>
-                        </Button>
+                        <Button onClick={handleAddRow}> <span>Eigenschaft hinzufügen</span> </Button>
                     </TableFooter>
                 </Table>
             </DialogContent>
 
             <DialogActions>
-                <Button variant="save" onClick={handleSaveAll}>
-                    <span>Speichern</span>
-                </Button>
-                <Button variant="cancel" onClick={handleCancel}>
-                    <span>Abbrechen</span>
-                </Button>
+                <Button variant="save" onClick={handleSaveAll}> <span>Speichern</span> </Button>
+                <Button variant="cancel" onClick={handleCancel}> <span>Abbrechen</span> </Button>
             </DialogActions>
         </Dialog>
     );
 }
+

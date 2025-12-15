@@ -60,8 +60,20 @@ export function EditableLabel({
                     {value || placeholder}
                 </span>
             </Tooltip>
+            <input
+                type="text"
+                tabIndex={-1}
+                value={value}
+                placeholder={placeholder}
+                readOnly
+                style={{
+                    position: "absolute",
+                    opacity: 0,
+                    pointerEvents: "none",
+                    height: 0,
+                    width: 0,
+                }}
+            />
         </>
-
-
     );
 }

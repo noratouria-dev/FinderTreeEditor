@@ -11,7 +11,7 @@ describe("TreeEditor – onBeforeDelete (Teilbaum-Löschung)", () => {
     it("löscht ein Blatt ohne Confirm-Dialog", async () => {
         render(<TreeEditor />);
 
-        const addAnswerButton = await screen.findByTitle("Antwort hinzufügen");
+        const addAnswerButton = await screen.findByLabelText("Antwort hinzufügen");
         fireEvent.click(addAnswerButton);
 
         const addQuestionButtons = await screen.findAllByTitle("Frage hinzufügen");
@@ -37,7 +37,7 @@ describe("TreeEditor – onBeforeDelete (Teilbaum-Löschung)", () => {
 
         render(<TreeEditor />);
 
-        const addAnswerButton = await screen.findByTitle("Antwort hinzufügen");
+        const addAnswerButton = await screen.findByLabelText("Antwort hinzufügen");
         fireEvent.click(addAnswerButton);
 
         const addQuestionButtons = await screen.findAllByTitle("Frage hinzufügen");
@@ -66,7 +66,7 @@ describe("TreeEditor – onBeforeDelete (Teilbaum-Löschung)", () => {
 
         render(<TreeEditor />);
 
-        const addAnswerButton = await screen.findByTitle("Antwort hinzufügen");
+        const addAnswerButton = await screen.findByLabelText("Antwort hinzufügen");
         fireEvent.click(addAnswerButton);
 
         const addQuestionButtons = await screen.findAllByTitle("Frage hinzufügen");

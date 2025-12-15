@@ -10,7 +10,7 @@ describe("TreeEditor – onAddChild", () => {
 
     it("erstellt eine Antwort als Kind einer Frage", async () => {
         render(<TreeEditor />);
-        const addAnswerButton = await screen.findByTitle("Antwort hinzufügen");
+        const addAnswerButton =await screen.findByLabelText("Antwort hinzufügen");
 
         const answersBefore = screen.queryAllByPlaceholderText(/Neue Antwort.../);
 
@@ -23,7 +23,7 @@ describe("TreeEditor – onAddChild", () => {
     it("verhindert mehr als eine Folgefrage bei einer Antwort", async () => {
         render(<TreeEditor />);
 
-        const addAnswerButton = await screen.findByTitle("Antwort hinzufügen");
+        const addAnswerButton = await screen.findByLabelText("Antwort hinzufügen");
         fireEvent.click(addAnswerButton);
 
         const addQuestionButtons = await screen.findAllByTitle("Frage hinzufügen");

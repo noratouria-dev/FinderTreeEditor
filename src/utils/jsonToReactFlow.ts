@@ -1,6 +1,5 @@
 import { type CustomNode, type CustomEdge, } from "../model/nodeTypes";
 
-
 type NodeKind = "question" | "answer";
 
 interface FinderJsonNode {
@@ -15,7 +14,6 @@ function makeNodeId(kind: NodeKind): string {
     const prefix = kind === "question" ? "q" : "a";
     return `${prefix}-${idCounter++}`;
 }
-
 
 export function jsonToFlowElements(
     jsonTree: FinderJsonNode,
@@ -76,3 +74,10 @@ export function jsonToFlowElements(
 
     return { nodes, edges };
 }
+
+
+
+
+
+
+

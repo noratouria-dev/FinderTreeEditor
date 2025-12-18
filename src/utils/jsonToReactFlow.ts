@@ -49,7 +49,8 @@ export function jsonToFlowElements(
         position: { x: 0, y: 0 },  
         data: {
             label: text ?? "",
-            properties,     
+            properties,  
+            type: kind,   
         },
         origin: [0.5, 0.5],
     });

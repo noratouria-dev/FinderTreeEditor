@@ -1,73 +1,253 @@
-# React + TypeScript + Vite
+FinderTreeEditor – Entwicklerdokumentation (README)
+===================================================
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+1. Überblick
 
-Currently, two official plugins are available:
+------------
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Der **FinderTreeEditor** ist eine webbasierte Anwendung zur visuellen Erstellung, Pflege und Validierung von Entscheidungsbäumen für den Einsatz im Finder-Kontext der _configuratorware_.  
+Ziel des Editors ist es, die bisherige manuelle und fehleranfällige Pflege von Entscheidungsbäumen über Drittsoftware zu ersetzen und eine integrierte, konsistente und wartbare Lösung bereitzustellen.
 
-## React Compiler
+Der Editor ermöglicht:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+* die grafische Modellierung von Entscheidungsbäumen,
 
-## Expanding the ESLint configuration
+* die Pflege von Knotentexten und Eigenschaften,
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+* den Import und Export von Entscheidungsbäumen im JSON-Format,
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+* eine validierte und strukturierte Bearbeitung der Baumlogik.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Die Anwendung richtet sich **nicht an Endkunden**, sondern an **interne Entwickler und Fachanwender**.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+2. Funktionsumfang
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+------------------
+
+### 2.1 Entscheidungsbaum-Modellierung
+
+* Erstellung von Frage- und Antwortknoten
+
+* Validierte Verknüpfung der Knotentypen
+
+* Automatisches Löschen kompletter Teilbäume
+
+* Bearbeitung von Knotentexten und Eigenschaften
+
+### 2.2 JSON-Import und -Export
+
+* Import von Finder-kompatiblen JSON-Dateien
+
+* Export der aktuellen Baumstruktur in JSON
+
+* Rekursive Traversierung der Baumstruktur
+
+* Übernahme zusätzlicher Eigenschaften als Key-Value-Paare
+
+### 2.3 Benutzerunterstützung
+
+* Automatisches Layout der Knoten (Dagre)
+
+* MiniMap und Zoom-Steuerung
+
+* Visuelle Validierung und Benutzerhinweise
+
+
+
+3. Architektur & zentrale Komponenten
+
+-------------------------------------
+
+### 3.1 TreeEditor
+
+Zentrale Steuerungskomponente der Anwendung.  
+Verantwortlich für:
+
+* Verwaltung von Nodes und Edges
+
+* Umsetzung der Kernlogik
+
+* Validierungsregeln
+
+* Koordination von Import/Export
+
+* Anbindung von Auto-Layout und Collapse-Logik
+
+### 3.2 BaseNode
+
+Abstrakte Basiskomponente für alle Knotentypen.
+
+* Einheitliche Struktur
+
+* Gemeinsame UI-Logik
+
+* Wiederverwendbare Interaktionen
+
+### 3.3 QuestionNode / AnswerNode
+
+Spezialisierte Knotentypen auf Basis von `BaseNode`.
+
+* Darstellung von Fragen bzw. Antworten
+
+* Auslösen von Benutzeraktionen (z. B. Kindknoten hinzufügen)
+
+### 3.4 PropertiesModal
+
+Modaler Dialog zur Pflege von Knoteneigenschaften.
+
+* Key-Value-Paare
+
+* Umsetzung mit Material UI
+
+* Einheitliches Styling über ThemeProvider
+
+### 3.5 JSON-Schnittstellen
+
+* `jsonToReactFlow`: Aufbau von Nodes und Edges aus JSON
+
+* `flowToJson`: Rekursiver Export der aktuellen Baumstruktur
+
+* Unterstützung verschachtelter Baumstrukturen
+
+### 3.6 Auto-Layout
+
+* Automatische Anordnung der Knoten mit **Dagre**
+
+* Verbesserung der Lesbarkeit komplexer Bäume
+
+* Trennung von Layout-Logik und Fachlogik
+4. Technologiestack
+
+-------------------
+
+### 4.1 Kerntechnologien
+
+* **React** 19.2.0
+
+* **TypeScript** ~5.9.3
+
+* **Vite** 7.2.4
+
+### 4.2 UI & Visualisierung
+
+* **React Flow (@xyflow/react)** 12.9.3
+
+* **Material UI (MUI)** 7.3.6
+
+* **Emotion (styled / react)** 11.14.x
+
+* **Dagre** 0.8.5
+
+### 4.3 State & Utilities
+
+* **Zustand** 5.0.9
+
+* **UUID** 13.0.0
+
+* **clsx** 2.1.1
+
+### 4.4 Testing
+
+* **Vitest** 4.0.15
+
+* **Testing Library (React / DOM**
+
+
+
+5. Installation & lokale Nutzung
+
+--------------------------------
+
+### Voraussetzungen
+
+* Node.js (empfohlen: aktuelle LTS-Version)
+
+* npm / pnpm / yarn (projektabhängig)
+
+### Installation
+
+`npm install`
+
+### Entwicklungsmodus
+
+`npm run dev`
+
+### Build
+
+`npm run build`
+
+### Tests
+
+`npm run test`
+
+
+
+6. Integration in bestehende Systeme
+
+------------------------------------
+
+Der Editor wurde bewusst so entwickelt, dass:
+
+* bestehende UI-Bibliotheken (MUI) verwendet werden,
+
+* keine zusätzlichen Frameworks erforderlich sind,
+
+* eine spätere Integration ohne größere technische Hürden möglich ist.
+
+Konkrete Integrationsschritte sind projektspezifisch und müssen im Zielsystem definiert werden.
+
+
+
+7. Tests & Qualitätssicherung
+
+-----------------------------
+
+* Unit-Tests für JSON-Import/-Export
+
+* Komponententests für UI-Interaktionen
+
+* Manuelle Funktionstests (Erstellen, Exportieren, Importieren von Testbäumen)
+
+Bekannte Einschränkung:
+
+* Performance-Probleme beim Import sehr großer JSON-Dateien (ca. 25.000 Knoten)
+8. Bekannte Einschränkungen
+
+---------------------------
+
+* Eingeschränkte Performance bei sehr großen Entscheidungsbäumen
+
+* Kein inkrementelles Rendering
+
+* Keine Virtualisierung großer Node-Mengen
+
+Diese Punkte stellen mögliche Ansatzpunkte für zukünftige Optimierungen dar.
+
+* * *
+
+9. Lizenzhinweise
+
+-----------------
+
+Alle verwendeten Kernbibliotheken stehen unter der **MIT License** und dürfen unter Einhaltung kostenfrei in kommerziellen Projekten eingesetzt werden:
+
+* **React**
+
+* **React Flow**
+
+* **Dagre**
+
+* **Material UI**
+
+* * *
+
+10. Zusammenfassung
+
+-------------------
+
+Der FinderTreeEditor stellt eine wartbare, modulare und benutzerfreundliche Lösung zur Pflege von Entscheidungsbäumen dar.  
+Er ersetzt fehleranfällige Drittsoftware, verbessert die Datenqualität und bildet eine solide Grundlage für zukünftige Erweiterungen innerhalb der _configuratorware_.
+
+

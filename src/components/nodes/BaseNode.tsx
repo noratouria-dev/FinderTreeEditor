@@ -1,4 +1,4 @@
-import { Handle, Position, type NodeProps, useReactFlow, } from '@xyflow/react';
+ import { Handle, Position, type NodeProps, useReactFlow, } from '@xyflow/react';
 import type { CustomNode, CustomEdge } from '../../model/nodeTypes';
 import { useEditableLabel } from "../../hooks/useEditableLabel";
 import { EditableLabel } from './EditableLabel';
@@ -39,7 +39,7 @@ export function BaseNode(props: BaseNodeProps) {
     const handleCollapseClick = () => onToggleCollapse?.(id);
 
     const titleProp = "Eigenschaften bearbeiten"
-        const titleAddChild = type === 'question' ? 'Antwort hinzufügen' : 'Frage hinzufügen';
+    const titleAddChild = type === 'question' ? 'Antwort hinzufügen' : 'Frage hinzufügen';
     const titleCollapse = data.collapsed ? "Ausklappen" : "Einklappen"
 
     return (

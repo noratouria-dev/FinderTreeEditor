@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useEffect, useState, useRef, } from 'react';
+import { useMemo, useCallback, useEffect, useRef, } from 'react';
 import {
     ReactFlow,
     Background,
@@ -7,43 +7,30 @@ import {
     useEdgesState,
     BackgroundVariant,
     MiniMap,
-    type OnBeforeDelete,
 } from '@xyflow/react';
-import { v4 as uuidv4 } from 'uuid';
 import '@xyflow/react/dist/style.css';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import IconButton from '@mui/material/IconButton';
-import type { CustomNode, CustomEdge, NodeData } from '../../model/nodeTypes';
+import type { CustomNode, CustomEdge } from '../../model/nodeTypes';
 import { QuestionNode } from "../nodes/QuestionNode";
 import { AnswerNode } from "../nodes/AnswerNode";
 import { PropertiesModal } from '../PropertiesModal/PropertiesModal';
+import { usePropertiesModal } from '../../utils/usePropertiesModal';
 import { ImportExportBar } from '../Toolbar/ImportExportBar';
 import { autoLayout } from '../../utils/autoLayoutDagre';
 import { useJsonImportExport } from '../../utils/useJsonImportExport';
 import { useToggleCollapse } from '../../hooks/useToggleCollapse';
+import { initialNodes, initialEdges } from '../../utils/initialStates';
+import { createOnBeforeDelete } from '../../utils/deleteSubtree';
+import { createOnAddChild } from '../../utils/addChild';
 
-
-const initialNodes: CustomNode[] = [
-    {
-        id: "q-1",
-        type: "questionNode",
-        position: { x: 0, y: 0 },
-        data: {
-            label: "",
-            type: "question",
-        },
-    },
-
-];
-const initialEdges: CustomEdge[] = [];
-
+//Auslagerung umgesetzt: onBeforeDelete und onAddChild liegen jetzt in Utilities 
+// und werden in TreeEditor via useCallback stabilisiert. 
+// Die TreeEditor-Logik bleibt schlank, und die Handler werden weiterhin über den bestehenden Effect in die Node-Daten injiziert.
 
 export default function TreeEditor() {
     const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
     const [edges, setEdges, onEdgeChange] = useEdgesState(initialEdges);
-    const [propertiesNodeId, setPropertiesNodeId] = useState<string | null>(null);
-    const [propertiesDraft, setPropertiesDraft] = useState<Record<string, string>>({});
-    const [propertiesNodeLabel, setPropertiesNodeLabel] = useState<string | undefined>(undefined);
     const nodesRef = useRef<CustomNode[]>(initialNodes);
     const edgesRef = useRef<CustomEdge[]>(initialEdges);
     const getNodes = useCallback(() => nodesRef.current, []);
@@ -69,149 +56,33 @@ export default function TreeEditor() {
     }, [edges, setNodes]);
 
 
-    const onOpenProperties = useCallback((id: string) => {
-        const node = nodesRef.current.find((n) => n.id === id);
-        if (!node) return;
+    const {
+        propertiesNodeId,
+        propertiesDraft,
+        propertiesNodeLabel,
+        onOpenProperties,
+        onChangeProperties,
+        onChangeLabel,
+        onCloseProperties,
+    } = usePropertiesModal({ nodesRef, setNodes });
 
-        const props = (node.data.properties ?? {}) as Record<string, string>;
-        setPropertiesNodeId(id);
-        setPropertiesNodeLabel(node.data.label);
-        setPropertiesDraft(props);
-    }, []);
-
-    const onChangeProperties = useCallback(
-        (id: string, properties: Record<string, string>) => {
-            setNodes((prev) =>
-                prev.map((n) =>
-                    n.id === id ? { ...n, data: { ...n.data, properties } } : n
-                )
-            );
-        },
-        [setNodes]
-    );
-
-    const onChangeLabel = useCallback(
-        (id: string, newLabel: string) => {
-            setNodes((prev) =>
-                prev.map((n) =>
-                    n.id === id ? { ...n, data: { ...n.data, label: newLabel } } : n
-                )
-            );
-        }, [setNodes]
-    );
-
-    const onBeforeDelete: OnBeforeDelete<CustomNode, CustomEdge> = useCallback(
-        async ({ nodes: nodesToDelete }) => {
-            const allEdges = edgesRef.current;
-            const allNodes = nodesRef.current;
-
-            const initialNodeIds = nodesToDelete.map((node) => node.id);
-
-            const hasChildren = initialNodeIds.some((nodeId) =>
-                allEdges.some((edge) => edge.source === nodeId)
-            );
-
-            if (!hasChildren) {
-                return true;
-            }
-
-            const confirmDelete = window.confirm(
-                "Dieser Knoten hat untergeordnete Knoten. Möchtest du den gesamten Teilbaum löschen?"
-            );
-            if (!confirmDelete) {
-                return false;
-            }
-
-            const findDescendants = (nodeId: string): string[] => {
-                const directChildren = allEdges
-                    .filter((edge) => edge.source === nodeId)
-                    .map((edge) => edge.target);
-
-                const descendants = directChildren.flatMap((childId) => findDescendants(childId));
-
-                return [...directChildren, ...descendants];
-            };
-
-            const nodeIdsToDelete = new Set<string>();
-
-            initialNodeIds.forEach((id) => {
-                nodeIdsToDelete.add(id);
-                findDescendants(id).forEach((descId) => nodeIdsToDelete.add(descId));
-            });
-
-            const nodeObjectsToDelete = allNodes.filter((node) => nodeIdsToDelete.has(node.id));
-            const edgeObjectsToDelete = allEdges.filter(
-                (edge) =>
-                    nodeIdsToDelete.has(edge.source) ||
-                    nodeIdsToDelete.has(edge.target)
-            );
-            return {
-                nodes: nodeObjectsToDelete,
-                edges: edgeObjectsToDelete,
-            };
-        },
-        []
+    const onBeforeDelete = useCallback(
+        createOnBeforeDelete({ nodesRef, edgesRef }),
+        [nodesRef, edgesRef]
     );
 
     const onAddChild = useCallback(
-        (parentId: string) => {
-            const currentNodes = nodesRef.current;
-            const currentEdges = edgesRef.current;
-
-            const parent = currentNodes.find((n) => n.id === parentId);
-            if (!parent) return;
-
-            const parentData = parent.data as NodeData;
-            const parentKind = parentData.type as "question" | "answer";
-
-            const outgoingEdges = currentEdges.filter((e) => e.source === parentId);
-
-
-            if (parentKind === "answer" && outgoingEdges.length > 0) {
-                alert("Eine Antwort kann nur zu einer einzigen Folgefrage führen.");
-                return;
-            }
-
-            const childKind: "question" | "answer" =
-                parentKind === "question" ? "answer" : "question";
-
-            const childNodeType: CustomNode["type"] =
-                childKind === "question" ? "questionNode" : "answerNode";
-
-            const newId = uuidv4();
-
-            const childIndex = outgoingEdges.length;
-            const newNode: CustomNode = {
-                id: newId,
-                type: childNodeType,
-                position: {
-                    x: parent.position.x + 250,
-                    y: parent.position.y + childIndex * 80,
-                },
-                data: {
-                    label: "",
-                    type: childKind,
-                    properties: {},
-                    onChangeLabel,
-                    onAddChild,
-                    onOpenProperties,
-                    onChangeProperties,
-                } as NodeData,
-            };
-
-            const newEdge: CustomEdge = {
-                id: `e-${parentId}-${newId}`,
-                source: parentId,
-                target: newId,
-            };
-
-            setNodes((prev) => [...prev, newNode]);
-            setEdges((prev) => [...prev, newEdge]);
-        },
-        [setNodes, setEdges, onChangeLabel, onOpenProperties, onChangeProperties]
+        createOnAddChild({
+            nodesRef,
+            edgesRef,
+            setNodes,
+            setEdges,
+            onChangeLabel,
+            onOpenProperties,
+            onChangeProperties,
+        }),
+        [nodesRef, edgesRef, setNodes, setEdges, onChangeLabel, onOpenProperties, onChangeProperties]
     );
-
-
 
 
     const nodeTypes = useMemo(
@@ -292,7 +163,7 @@ export default function TreeEditor() {
                     open={propertiesNodeId !== null}
                     nodeLabel={propertiesNodeLabel}
                     properties={propertiesDraft}
-                    onClose={() => setPropertiesNodeId(null)}
+                    onClose={onCloseProperties}
                     onSave={(props) => {
                         if (!propertiesNodeId) return;
                         onChangeProperties(propertiesNodeId, props);

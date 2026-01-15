@@ -1,7 +1,7 @@
 .node-base {
     display: grid;
-    grid-template-rows: repeat(3, 1fr); /*3 gleich hohe Zeilen*/
-    grid-template-columns: 1fr auto auto;   /* 3 Spalten: Label | Icon | Icon*/
+    grid-template-rows: repeat(3, 1fr); 
+    grid-template-columns: 1fr auto auto;   
     align-items: center;
     max-width: 140px;
     min-width: 140px;
@@ -14,7 +14,7 @@
     box-sizing: border-box;
 }
 
-/* Zeile 1: row1 bleibt unsichtbar, reserviert aber Höhe */
+
 .row1 {
     grid-row: 1;
     grid-column: 1 / -1;
@@ -25,9 +25,9 @@
 .row2 {
     display: contents;
 }
- /* Zeile 2: Label in Spalte 1*/
+ 
 .node-label {
-    min-width: 0;                           /* erlaubt Ellipsis */
+    min-width: 0;                           
     display: flex;
     align-items: center;
     
